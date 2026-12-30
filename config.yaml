@@ -1,0 +1,39 @@
+# MoDE LIBERO-10 action network
+device: cuda
+model:
+  num_sampling_steps: 5
+  sigma_data: 0.5
+  sigma_min: 0.001
+  sigma_max: 80
+  model:
+    inner_model:
+      _target_: mode.models.networks.modedit.MoDeDiT
+      action_dim: 7
+      goal_dim: 512
+      obs_dim: 2048
+      goal_conditioned: true
+      causal: true
+      use_custom_attn_mask: false
+      use_proprio: false
+      state_dim: 9
+      embed_dim: 1024
+      n_layers: 12
+      goal_seq_len: 1
+      obs_seq_len: 1
+      action_seq_len: 10
+      embed_pdrob: 0
+      goal_drop: 0.1
+      attn_pdrop: 0.3
+      mlp_pdrop: 0.1
+      n_heads: 8
+      device: ${device}
+      linear_output: true
+      cond_router: true
+      num_experts: 4
+      top_k: 2
+      router_normalize: true
+      use_goal_in_routing: false
+      use_argmax: false
+      use_shared_expert: false
+      use_noise_token_as_input: true
+      init_style: olmoe

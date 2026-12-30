@@ -37,3 +37,6 @@ dist/
 .idea/
 .vscode/
 .DS_Store
+
+# Generated development manifest
+/language/plus.json

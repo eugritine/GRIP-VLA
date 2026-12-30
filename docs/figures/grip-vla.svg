@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="304" viewBox="0 0 1280 304" role="img" aria-labelledby="title desc">
+  <title id="title">GRIP-VLA</title>
+  <desc id="desc">Grounded Reference Instructions and Phase Memory for Vision-Language-Action Policies. A parallel gripper reaches for a cube beside a basket.</desc>
+  <defs>
+    <linearGradient id="surface" x2="1" y2="0.35">
+      <stop stop-color="#f2f9fa"/><stop offset="1" stop-color="#d9eeea"/>
+    </linearGradient>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.65" fill="#abcdc9"/></pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".4" stop-color="white"/></linearGradient>
+    <mask id="edge"><rect x="675" width="605" height="304" fill="url(#fade)"/></mask>
+  </defs>
+  <rect width="1280" height="304" rx="22" fill="url(#surface)"/>
+  <rect x="675" width="605" height="304" fill="url(#grid)" mask="url(#edge)"/>
+  <g font-family="Arial, Liberation Sans, sans-serif" fill="#102d40">
+    <g fill="#08685d"><rect x="52" y="43" width="38" height="6" rx="3"/><text x="105" y="53" font-size="20" font-weight="700" letter-spacing="3">ROBOT MANIPULATION</text></g>
+    <text x="46" y="155" font-weight="700" font-size="103" letter-spacing="-4">GRIP<tspan fill="#05766a">-VLA</tspan></text>
+    <text x="53" y="216" font-weight="700" font-size="27">Grounded Reference Instructions and Phase Memory</text>
+    <text x="53" y="256" font-size="27">for Vision-Language-Action Policies</text>
+  </g>
+  <g stroke="#16394a" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M884 153 C965 14 1119 51 1152 134" stroke="#108578" stroke-width="4" fill="none" stroke-dasharray="6 11"/>
+    <path d="M1138 127l16 12 7-19" fill="none" stroke="#108578"/>
+    <ellipse cx="883" cy="266" rx="84" ry="13" fill="#97c6bf" stroke="none"/>
+    <ellipse cx="1144" cy="256" rx="99" ry="14" fill="#a1cfc6" stroke="none"/>
+    <path d="M866 -4v47h35V-4" fill="#b3d8dc"/>
+    <rect x="846" y="34" width="75" height="21" rx="5" fill="#33798b"/>
+    <path d="M827 68l21-14h70l21 14v32l-18 12h-76l-18-12z" fill="#f7fcff"/>
+    <path d="M828 88h110v12l-17 12h-76l-17-12z" fill="#9bc9d4"/>
+    <circle cx="883" cy="82" r="12" fill="#25aa92"/>
+    <path d="M835 105l19 7-34 34 14 48-18 5-18-57zM931 105l-19 7 34 34-14 48 18 5 18-57z" fill="#c9e2e5"/>
+    <path d="M811 184l19-6 5 17-19 6zM955 184l-19-6-5 17 19 6z" fill="#235267"/>
+    <path d="M842 180l41-23 41 23-41 24z" fill="#ffcf85"/>
+    <path d="M842 180l41 24v50l-41-24z" fill="#ffad5c"/>
+    <path d="M883 204l41-24v50l-41 24z" fill="#de7944"/>
+    <path d="M1050 171l46-25h99l42 25-44 23h-99z" fill="#e5f8f4"/>
+    <path d="M1050 171h187l-18 74h-151z" fill="#69c2b1"/>
+    <rect x="1044" y="169" width="199" height="16" rx="5" fill="#f6fffe"/>
+    <path d="M1085 202l5 25m24-25 3 25m26-25v25m28-25-3 25m32-25-5 25" stroke="#145756" stroke-width="7"/>
+  </g>
+</svg>

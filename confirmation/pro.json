@@ -1,0 +1,198 @@
+{
+  "items": {
+    "KITCHEN_SCENE3_turn_on_the_stove_and_put_the_moka_pot_on_it": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "switch stove on and put moka pot on it"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "turn stove on and place moka pot"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "ignite stove and set moka pot there"
+      }
+    ],
+    "KITCHEN_SCENE4_put_the_black_bowl_in_the_bottom_drawer_of_the_cabinet_and_close_it": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "put black bowl inside bottom drawer and close it"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "place black bowl in cabinet’s bottom drawer and shut"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "insert black bowl in lower drawer and close"
+      }
+    ],
+    "KITCHEN_SCENE6_put_the_yellow_and_white_mug_in_the_microwave_and_close_it": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place yellow and white mug in microwave and close door"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put mug in microwave then shut it"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "insert yellow-white mug into microwave and close"
+      }
+    ],
+    "KITCHEN_SCENE8_put_both_moka_pots_on_the_stove": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place both moka pots on stove"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put moka pots onto stove"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "set two moka pots on top of stove"
+      }
+    ],
+    "LIVING_ROOM_SCENE1_put_both_the_alphabet_soup_and_the_cream_cheese_box_in_the_basket": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "put alphabet soup and cream cheese box in basket"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "place soup and cream cheese box into basket"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "add cream cheese box and alphabet soup into basket"
+      }
+    ],
+    "LIVING_ROOM_SCENE2_put_both_the_alphabet_soup_and_the_tomato_sauce_in_the_basket": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place alphabet soup and tomato sauce into basket"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put tomato sauce and alphabet soup into basket"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "drop alphabet soup and tomato sauce inside basket"
+      }
+    ],
+    "LIVING_ROOM_SCENE2_put_both_the_cream_cheese_box_and_the_butter_in_the_basket": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place cream cheese box and butter into basket"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put butter and cream cheese box in basket"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "add cream cheese box with butter into basket"
+      }
+    ],
+    "LIVING_ROOM_SCENE5_put_the_white_mug_on_the_left_plate_and_put_the_yellow_and_white_mug_on_the_right_plate": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place white mug on left plate and yellow-white mug on right plate"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put white mug on left plate and yellow-white mug on right one"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "set mugs: white on left plate, yellow-white on right plate"
+      }
+    ],
+    "LIVING_ROOM_SCENE6_put_the_white_mug_on_the_plate_and_put_the_chocolate_pudding_to_the_right_of_the_plate": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "place white mug on plate and chocolate pudding to right"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put chocolate pudding right of plate and white mug on plate"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "move mug onto plate and pudding to its right"
+      }
+    ],
+    "STUDY_SCENE1_pick_up_the_book_and_place_it_in_the_back_compartment_of_the_caddy": [
+      {
+        "id": 0,
+        "prior_overlap": false,
+        "text": "pick up the book and place in back compartment"
+      },
+      {
+        "id": 1,
+        "prior_overlap": false,
+        "text": "put book in rear compartment of caddy"
+      },
+      {
+        "id": 2,
+        "prior_overlap": false,
+        "text": "set book into back slot of caddy"
+      }
+    ]
+  },
+  "noise": "100000 + 100*source + state",
+  "order": "(state-32) mod 3",
+  "source": "https://raw.githubusercontent.com/Zxy-MLlab/LIBERO-PRO/eafdb809426b13153aa1e4c42d6601844217dfec/libero_ood/ood_language.yaml",
+  "source_digest": "b06a52bd25860b401114d4c8bff93e7f0747379813c1aa2c11aa0904cd890c8f",
+  "states": [
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49
+  ]
+}
