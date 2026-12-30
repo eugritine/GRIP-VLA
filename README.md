@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="#videos"><strong>Videos</strong></a> &nbsp; / &nbsp;
   <a href="#results"><strong>Results</strong></a> &nbsp; / &nbsp;
   <a href="#architecture"><strong>Architecture</strong></a> &nbsp; / &nbsp;
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp; / &nbsp;
@@ -23,6 +24,16 @@ One instruction covers two grasps. After the soup lands in the basket, the words
 ![Continued MoDE and GRIP-VLA packing the same basket from a matched starting state](docs/figures/rollout.webp)
 
 In this rollout, GRIP-VLA places the soup at step **151** and finishes both placements at step **281**. Continued MoDE places the soup at step 554, leaving 46 steps for the sauce.
+
+## Videos
+
+The three LIBERO-10 rollouts in Figure 5 show how GRIP-VLA completes a second action while keeping the first goal satisfied. Each video shows the external camera on the left and the wrist camera on the right.
+
+| Task | First goal reached | Both goals reached | Download |
+|:--|:--|--:|--:|
+| [Table setting](docs/videos/table-setting.mp4) | Mug on the plate at step 125 | Step 230 | [MP4 · 11.55 s](https://github.com/eugritine/GRIP-VLA/raw/refs/heads/main/docs/videos/table-setting.mp4) |
+| [Stove operation](docs/videos/stove-operation.mp4) | Stove switched on at step 82 | Step 239 | [MP4 · 12.00 s](https://github.com/eugritine/GRIP-VLA/raw/refs/heads/main/docs/videos/stove-operation.mp4) |
+| [Basket packing](docs/videos/basket-packing.mp4) | Soup can in the basket at step 135 | Step 261 | [MP4 · 13.10 s](https://github.com/eugritine/GRIP-VLA/raw/refs/heads/main/docs/videos/basket-packing.mp4) |
 
 ## Results
 
