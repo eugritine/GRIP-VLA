@@ -121,6 +121,8 @@ python -m unittest discover -s analysis
 
 ## Dependencies
 
-The policy starts from [MoDE](https://github.com/intuitive-robots/MoDE_Diffusion_Policy) and its [LIBERO-10 checkpoint](https://huggingface.co/mbreuss/MoDE_LIBERO_10). The experiments use [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO), [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) and [LIBERO-PRO](https://github.com/Zxy-MLlab/LIBERO-PRO). [FLOWER](https://huggingface.co/mbreuss/flower_libero_10/tree/a515936412b1b7e25553be073ad15c15a5037785) provides the public comparison checkpoint.
+GRIP-VLA integrates phase memory into the action denoising backbone and introduces visually grounded reference instructions for robust language-conditioned manipulation. The shared backbone parameters are initialized from the [MoDE](https://github.com/intuitive-robots/MoDE_Diffusion_Policy) [LIBERO-10 checkpoint](https://huggingface.co/mbreuss/MoDE_LIBERO_10).
+
+The experiments use [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO), [LIBERO-Plus](https://github.com/sylvestf/LIBERO-plus) and [LIBERO-PRO](https://github.com/Zxy-MLlab/LIBERO-PRO). [FLOWER](https://huggingface.co/mbreuss/flower_libero_10/tree/a515936412b1b7e25553be073ad15c15a5037785) provides the public comparison checkpoint.
 
 The [setup script](scripts/prepare.py) pins the upstream revisions. The [notices](notices) directory contains the licenses for the MoDE configuration and LIBERO-PRO language material.
