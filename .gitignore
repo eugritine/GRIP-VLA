@@ -1,0 +1,39 @@
+# Datasets, third-party checkouts and local runs
+/data/
+/deps/
+/cfg/
+/runs/
+/logs/
+/checkpoints/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.h5
+*.hdf5
+*.npz
+*.npy
+*.log
+wandb/
+
+# Python environments
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Local configuration
+.env
+.env.*
+*.pem
+*.key
+.cache/
+.idea/
+.vscode/
+.DS_Store
