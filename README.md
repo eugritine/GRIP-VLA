@@ -3,11 +3,11 @@
 </p>
 
 <p align="center">
-  <strong>Yuan Luo</strong> · Yichun Li · Tianyu Zhu · Zizheng Li · Lyuwen Huang<sup>*</sup> · Kang Li<sup>**</sup>
+  <strong>Yuan Luo</strong> · Yichun Li · Tianyu Zhu · Zizheng Li · Lyuwen Huang<sup>*</sup>
   <br>
-  Northwest A&amp;F University &nbsp; · &nbsp; Johns Hopkins University &nbsp; · &nbsp; University of Leeds
+  Northwest A&amp;F University &nbsp; · &nbsp; Johns Hopkins University
   <br>
-  <sup>*</sup> Lyuwen Huang &nbsp; · &nbsp; <sup>**</sup> Kang Li &nbsp; · &nbsp; Corresponding authors
+  <sup>*</sup> Corresponding author · Lyuwen Huang
 </p>
 
 <p align="center">
