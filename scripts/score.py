@@ -17,6 +17,13 @@ def scores(records):
         by_kind["both_wordings"] = [
             v * paired[t, state, "pro"] for (t, state, kind), v in paired.items() if kind == "clean"
         ]
+        shared = defaultdict(dict)
+        for r in records:
+            if r.get("source") == 0:
+                shared[r["state"]][r["kind"]] = r["success"]
+        if "swap_pro" in by_kind:
+            kinds = ("clean", "pro", "swap_clean", "swap_pro")
+            by_kind["all_four"] = [int(all(group[k] for k in kinds)) for group in shared.values()]
     else:
         by_kind["overall"] = [r["success"] for r in records]
     return {k: (sum(v), len(v)) for k, v in by_kind.items()}

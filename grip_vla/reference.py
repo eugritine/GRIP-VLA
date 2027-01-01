@@ -17,7 +17,7 @@ def resolve(support, words, nearest):
 
 
 class GroundedPhase:
-    def __init__(self, net, seed=242, batch=1):
+    def __init__(self, net, seed=None, batch=1):
         phase = net.inner_model
         if (
             net.training
@@ -27,7 +27,7 @@ class GroundedPhase:
             or batch < 1
         ):
             raise ValueError("Expected a freshly loaded Phase checkpoint before specialization")
-        self.readout = SceneRead(seed, phase.goals.device)
+        self.readout = SceneRead(seed, phase)
         self.span = self.readout.span
         assert torch.equal(phase.keys, self.span.keys)
         assert torch.equal(phase.goals, self.span.goals[:, 0]) and phase.goals.shape == (10, 512)

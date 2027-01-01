@@ -10,7 +10,16 @@ from pathlib import Path
 from confirmation.design_pro import TASKS, load, plan_all
 from language.design import plan
 
-CONTROLS = ("full", "no_memory", "raw_camera", "raw_value", "raw_both", "no_projection")
+CONTROLS = (
+    "full",
+    "no_memory",
+    "raw_camera",
+    "raw_value",
+    "raw_both",
+    "no_projection",
+    "dct",
+    "last",
+)
 VIEWS = ("agentview_image", "robot0_eye_in_hand_image")
 
 
@@ -24,21 +33,29 @@ def requests(split):
     return rows
 
 
-def load_actor(name, seed, control):
+def load_actor(name, seed, control, checkpoint=None):
     import torch
 
     from phase.export import checked_specialize
     from scripts.policy import Policy
 
+    store = None
+    if checkpoint is not None:
+        from grip_vla.checkpoint import load_reference
+
+        if name not in ("grip", "phase") or seed is not None:
+            raise ValueError("Select a reference checkpoint or a local training run")
+        weights, store = load_reference(checkpoint)
     p = Policy()
     tag = "phase" if name == "grip" else name
     if tag != "published":
         from phase.model import attach
 
         if tag == "phase":
-            attach(p.model)
-        checkpoint = Path("runs") / tag / str(seed) / "action_2000.pt"
-        weights = torch.load(checkpoint, map_location="cpu", mmap=True, weights_only=True)
+            attach(p.model, store)
+        if checkpoint is None:
+            path = Path("runs") / tag / str(seed) / "action_2000.pt"
+            weights = torch.load(path, map_location="cpu", mmap=True, weights_only=True)
         p.model.load_state_dict(weights, strict=True)
     p.eval().requires_grad_(False)
     actor = None
@@ -48,9 +65,11 @@ def load_actor(name, seed, control):
 
         actor = Online(seed)
         actor.prepare(p)
-        if control != "full":
+        if control in ("last", "dct"):
+            actor.policy.readout.mode = control
+        elif control != "full":
             actor.intervention = interventions.install(p, control)
-    checked_specialize(p)
+    checked_specialize(p, store)
     return p, actor
 
 
@@ -119,12 +138,13 @@ def run(args, rows):
 
     from scripts.policy import suite
 
-    root = args.output / args.split / args.policy / str(args.seed) / args.control
+    run_name = "reference" if args.checkpoint is not None else str(args.seed)
+    root = args.output / args.split / args.policy / run_name / args.control
     root.mkdir(parents=True, exist_ok=True)
     bench = suite()
     tasks = load("tasks.json", TASKS)
     with torch.inference_mode():
-        p, actor = load_actor(args.policy, args.seed, args.control)
+        p, actor = load_actor(args.policy, args.seed, args.control, args.checkpoint)
         starts = {s: bench.get_task_init_states(s) for s in sorted({r["source"] for r in rows})}
         for row in rows:
             dest = root / (row["key"] + ".json")
@@ -157,7 +177,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--policy", choices=("grip", "base", "phase", "published"), default="grip")
     parser.add_argument("--split", choices=("heldout", "development"), default="heldout")
-    parser.add_argument("--seed", type=int, default=243)
+    weights = parser.add_mutually_exclusive_group()
+    weights.add_argument("--seed", type=int, help="Select a locally trained run (default: 0)")
+    weights.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="Use the local reference action network and packaged readout",
+    )
     parser.add_argument("--control", choices=CONTROLS, default="full")
     parser.add_argument("--output", type=Path, default=Path("runs/evaluation"))
     parser.add_argument("--limit", type=int)
@@ -165,6 +191,10 @@ def main():
         "--plan", action="store_true", help="Count requests without loading a model"
     )
     args = parser.parse_args()
+    if args.checkpoint is None and args.seed is None:
+        args.seed = 0
+    if args.checkpoint is not None and args.policy not in ("grip", "phase"):
+        parser.error("--checkpoint requires --policy grip or phase")
     if args.policy != "grip" and args.control != "full":
         parser.error("Select --policy grip for component controls")
     if args.limit is not None and args.limit < 1:

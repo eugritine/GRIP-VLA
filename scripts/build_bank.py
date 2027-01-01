@@ -1,5 +1,6 @@
 """Build the camera bank from the initial observations of demonstrations 0–44."""
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -11,16 +12,19 @@ from grip_vla.bank import build, descriptor
 from scripts.cache import tasks
 
 
-def assemble():
+def assemble(store=None):
     views = []
     goals = []
     for t, (name, text) in enumerate(tasks()):
         path = Path("data") / name
-        cache = torch.load(
-            f"data/features/{t:02}.pt", mmap=True, map_location="cpu", weights_only=True
-        )
-        assert cache["text"] == text
-        goals.append(cache["goal"].clone())
+        if store is None:
+            cache = torch.load(
+                f"data/features/{t:02}.pt", mmap=True, map_location="cpu", weights_only=True
+            )
+            assert cache["text"] == text
+            goals.append(cache["goal"].clone())
+        else:
+            goals.append(store["goals"][t].view(1, 1, -1))
         rows = []
         with h5py.File(path, "r") as f:
             for j in range(45):
@@ -35,7 +39,17 @@ def assemble():
 
 
 def main():
-    bank = assemble()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--checkpoint", type=Path, help="Read canonical embeddings from a verified local checkpoint"
+    )
+    args = parser.parse_args()
+    store = None
+    if args.checkpoint is not None:
+        from grip_vla.checkpoint import load_reference
+
+        _, store = load_reference(args.checkpoint)
+    bank = assemble(store)
     out = Path("data/consensus.pt")
     assert not out.exists()
     torch.save(bank, out.with_suffix(".tmp"))

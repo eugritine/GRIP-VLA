@@ -125,7 +125,8 @@ def build(seed):
         "count": torch.ones(10, 3),
     }
 
-    def synthetic(self, actual, device):
+    def synthetic(self, actual, phase):
+        self.mode = "csar"
         assert actual == seed
         self.span = PhaseSpan(bank)
         self.layer = MeanReadout(
@@ -170,11 +171,11 @@ class Interventions(unittest.TestCase):
         cls.addClassCleanup(torch.set_num_threads, num_threads)
         rng = torch.get_rng_state()
         cls.addClassCleanup(torch.set_rng_state, rng)
-        torch.random.default_generator.manual_seed(242)
+        torch.random.default_generator.manual_seed(1)
 
     @torch.inference_mode()
     def test_modes(self):
-        for seed in (242, 243, 244):
+        for seed in (1, 2, 3):
             p, scene, args = build(seed)
             for index, mode in enumerate(iv.MODES):
                 with self.subTest(seed=seed, mode=mode):
@@ -215,7 +216,7 @@ class Interventions(unittest.TestCase):
     @torch.inference_mode()
     def test_install_before_specializing(self):
         for mode in ("no_memory", "raw_both"):
-            p, _, args = build(242)
+            p, _, args = build(1)
             handle = iv.install(p, mode)
             prior = iv._predict(p, *args)
             specialize(p)
@@ -225,7 +226,7 @@ class Interventions(unittest.TestCase):
 
     @torch.inference_mode()
     def test_rejected_and_restore_after_failure(self):
-        p, scene, args = build(242)
+        p, scene, args = build(1)
         support, words = scene.support.clone(), scene.words.clone()
         with self.assertRaises(ValueError):
             iv.install(p, "no_arms")

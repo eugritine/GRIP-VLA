@@ -2,6 +2,8 @@
 
 import torch
 
+from confirmation.design_pro import TASKS, load
+
 from .decoder import binding, install
 from .retrieval import Gate, WordBank, common, encode
 
@@ -34,11 +36,8 @@ class Online:
         self.gate = Gate()
         self.policy = install(p.model, p.sigmas, self.seed)
         tokens = []
-        for i in range(10):
-            feat = torch.load(
-                f"data/features/{i:02}.pt", weights_only=True, mmap=True, map_location="cpu"
-            )
-            g, t = encode(p.language_goal.clip_rn50, feat["text"])
+        for i, task in enumerate(load("tasks.json", TASKS)):
+            g, t = encode(p.language_goal.clip_rn50, task["canonical"])
             assert torch.equal(g, self.policy.span.goals[i : i + 1])
             tokens.append(t)
         self.words = WordBank(tokens).eval()

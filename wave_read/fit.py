@@ -87,8 +87,11 @@ def phase_network(seed, device):
     state = torch.load(folder / "action_2000.pt", weights_only=True, map_location="cpu", mmap=True)
     net.load_state_dict(state, strict=True)
     buffers = dict(net.named_buffers())
-    if any(not torch.equal(buffers[k], v) for k, v in bank.items()):
-        raise ValueError("Checkpoint and phase memory disagree")
+    for k, v in bank.items():
+        # CPU implementations of log(count) may differ by a single rounding step.
+        atol = 2e-7 if k.endswith(".log_prior") else 0.0
+        if not torch.allclose(buffers[k], v, rtol=0, atol=atol):
+            raise ValueError(f"Checkpoint and phase memory disagree on {k}")
     sigmas = get_sigmas_exponential(cfg.num_sampling_steps, cfg.sigma_min, cfg.sigma_max, device)
     return net.eval().requires_grad_(False).to(device), sigmas
 

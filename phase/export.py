@@ -94,16 +94,20 @@ def specialize(p):
 
 
 @torch.no_grad()
-def checked_specialize(p):
+def checked_specialize(p, store=None):
     """Compare ten fixed action chunks before and after router specialization."""
     device = next(p.parameters()).device
     rng = torch.Generator(device=device).manual_seed(416)
     probes = []
     for task in range(10):
-        path = f"data/features/{task:02}.pt"
-        data = torch.load(path, map_location="cpu", mmap=True, weights_only=True)
+        if store is None:
+            path = f"data/features/{task:02}.pt"
+            data = torch.load(path, map_location="cpu", mmap=True, weights_only=True)
+            x, g = data["features"][:1], data["goal"]
+        else:
+            x, g = store["views"][task, :1], store["goals"][task].view(1, 1, -1)
         noise = torch.randn(1, 10, 7, device=device, generator=rng)
-        probes.append((data["features"][:1].to(device), data["goal"].to(device), noise))
+        probes.append((x.to(device), g.to(device), noise))
 
     def run():
         return torch.cat([p.denoise(*args) for args in probes])

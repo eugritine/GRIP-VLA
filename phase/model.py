@@ -110,9 +110,9 @@ class PhasePolicy(nn.Module):
         return b.out(z) + torch.cat([self.arm(h), self.grasp(h)], -1)
 
 
-def attach(model):
+def attach(model, store=None):
     base = model.inner_model
-    model.inner_model = PhasePolicy(base, bank()).to(next(base.parameters()).device)
+    model.inner_model = PhasePolicy(base, bank() if store is None else store).to(next(base.parameters()).device)
 
 
 @torch.no_grad()

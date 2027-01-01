@@ -35,7 +35,7 @@ def save(path, doc):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed", type=int, required=True, choices=(242, 243, 244))
+    parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--device", default="cpu", help="PyTorch replay device (default: cpu)")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--output-dir", type=Path, default=Path("runs"))

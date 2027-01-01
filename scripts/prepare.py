@@ -157,7 +157,7 @@ def artifact(repo, kind, filename, digest, size, check_only):
     print("Verified", filename)
 
 
-def data_files(names, check_only):
+def data_files(names, check_only, model_only=False):
     rows = json.loads((ROOT / "libero10.json").read_text())
     expected = {f"libero_10/{name}_demo.hdf5" for name in names}
     if len(rows) != len(names) or {r["path"] for r in rows} != expected:
@@ -170,6 +170,8 @@ def data_files(names, check_only):
         None,
         check_only,
     )
+    if model_only:
+        return
     for row in rows:
         artifact(
             "yifengzhu-hf/LIBERO-datasets",
@@ -188,7 +190,11 @@ def main():
         action="store_true",
         help="Verify existing files offline without writing to disk",
     )
-    parser.add_argument(
+    downloads = parser.add_mutually_exclusive_group()
+    downloads.add_argument(
+        "--model-only", action="store_true", help="Include only the public MoDE checkpoint"
+    )
+    downloads.add_argument(
         "--data",
         action="store_true",
         help="Include the public MoDE checkpoint and ten LIBERO-10 HDF5 files",
@@ -199,8 +205,8 @@ def main():
     names = task_names()
     initial_states(names, args.check_only)
     configure(args.check_only)
-    if args.data:
-        data_files(names, args.check_only)
+    if args.data or args.model_only:
+        data_files(names, args.check_only, args.model_only)
     print("export LIBERO_CONFIG_PATH=" + shlex.quote(str(CFG)))
 
 

@@ -45,3 +45,11 @@ class PairedEvaluation(unittest.TestCase):
         wrong[0]["noise_seed"] += 1
         with self.assertRaisesRegex(ValueError, "Unmatched"):
             list(compare(rows, wrong))
+
+    def test_shared_starts(self):
+        rows = requests("heldout")
+        for row in rows:
+            row["success"] = int(row["kind"] != "swap_pro" or row["state"] != 32)
+        result = scores(rows)
+        self.assertEqual(result["all_four"], (17, 18))
+        self.assertEqual(result["both_wordings"], (180, 180))

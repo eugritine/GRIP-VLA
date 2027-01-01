@@ -3,31 +3,121 @@
 </p>
 
 <p align="center">
-  <strong>Yuan Luo</strong> · Yichun Li · Tianyu Zhu · Zizheng Li · Lyuwen Huang
+  <strong>Yuan Luo</strong> · Yichun Li · Tianyu Zhu · Zizheng Li · Lyuwen Huang<sup>*</sup> · Kang Li<sup>**</sup>
   <br>
-  Northwest A&amp;F University &nbsp; · &nbsp; Johns Hopkins University
+  Northwest A&amp;F University &nbsp; · &nbsp; Johns Hopkins University &nbsp; · &nbsp; University of Leeds
+  <br>
+  <sup>*</sup> Lyuwen Huang &nbsp; · &nbsp; <sup>**</sup> Kang Li &nbsp; · &nbsp; Corresponding authors
 </p>
 
 <p align="center">
-  <a href="#videos"><strong>Videos</strong></a> &nbsp; / &nbsp;
   <a href="#results"><strong>Results</strong></a> &nbsp; / &nbsp;
   <a href="#architecture"><strong>Architecture</strong></a> &nbsp; / &nbsp;
   <a href="#quick-start"><strong>Quick start</strong></a> &nbsp; / &nbsp;
+  <a href="#videos"><strong>Videos</strong></a> &nbsp; / &nbsp;
   <a href="docs/experiments.md"><strong>Training &amp; evaluation</strong></a> &nbsp; / &nbsp;
-  <a href="analysis/README.md"><strong>Analysis</strong></a>
+  <a href="analysis/README.md"><strong>Reproduce the tables</strong></a>
 </p>
 
-> **“Put both the alphabet soup and the tomato sauce in the basket.”**
+**GRIP-VLA** uses demonstrations to identify the current phase of a manipulation task. The same phase memory guides how a reference instruction changes the visual features and which motion the robot retrieves for each action.
 
-One instruction covers two grasps. After the soup lands in the basket, the words stay the same, but the next reach has to change. **GRIP-VLA** uses two camera views to select a reference instruction and retrieves the current phase of the manipulation from demonstrations.
+![Two executions of a basket task with visual projection disabled and enabled](docs/figures/rollout.webp)
 
-![Continued MoDE and GRIP-VLA packing the same basket from a matched starting state](docs/figures/rollout.webp)
+> “Place both the letter soup and the tomato condiment inside the basket.”
 
-In this rollout, GRIP-VLA places the soup at step **151** and finishes both placements at step **281**. Continued MoDE places the soup at step 554, leaving 46 steps for the sauce.
+Both executions start from the same views and retrieve the same instruction. With visual projection enabled, the robot places the soup in the basket at step **143** and adds the sauce at step **269**.
+
+## Results
+
+### Instruction consistency on LIBERO-10
+
+Each of 180 held-out starts is evaluated twice, once per wording. At 18 shared basket starts, two further requests change the target pair. **All four** requires both wordings of both goals to succeed.
+
+| Policy | Paraphrase | Original | Both wordings | All four |
+|:--|--:|--:|--:|--:|
+| [FLOWER](https://huggingface.co/mbreuss/flower_libero_10) | 158/180 · 87.78% | 168/180 · 93.33% | 150/180 · 83.33% | 13/18 |
+| [Continued MoDE](https://github.com/intuitive-robots/MoDE_Diffusion_Policy) | 158/180 · 87.78% | **171/180 · 95.00%** | 152/180 · 84.44% | 14/18 |
+| **GRIP-VLA** | **173/180 · 96.11%** | 168/180 · 93.33% | **162/180 · 90.00%** | **15/18** |
+
+GRIP-VLA solves 21 paraphrases missed by continued MoDE and misses six that MoDE solves. The resulting gain is **8.33 percentage points** (paired 95% interval +3.33 to +13.33). Both wordings succeed at ten additional starts, a gain of **5.56 points** (0.00 to +10.56).
+
+<details>
+<summary><strong>Development comparisons and component effects</strong></summary>
+
+On the 603 development requests, GRIP-VLA completes **579** (96.02%), including **369 of 383** paraphrases. Paraphrases account for 70 of its 71 additional successes over continued MoDE.
+
+![Paired effects of the backbone, visual and language conditioning, projection and readout](docs/figures/ablation.webp)
+
+| Comparison | Reference | GRIP-VLA | Change |
+|:--|--:|--:|--:|
+| Shared-scene paraphrases · visual projection | 50/66 | 66/66 | +24.24 pp |
+| Fixed policy · phase memory reads | 562/603 | 579/603 | +2.82 pp |
+| Matching instructions · final estimate vs. spectral readout | 55/60 | 58/60 | +5.00 pp |
+
+The [analysis guide](analysis/README.md) links each comparison to the paired outcomes, sampling units and confidence intervals.
+
+</details>
+
+## Architecture
+
+![Reference grounding, phase memory inside the action backbone and conditional spectral action readout](docs/figures/architecture.webp)
+
+### 1 · Grounded reference instructions
+
+Two camera views establish which goals the initial scene supports. The [resolver](grip_vla/retrieval.py) combines their intersection with sentence and token matches. When several goals remain plausible, a [projection](grip_vla/projection.py) preserves the differences in squared distance to the demonstrated phases. For each basket goal, eight directions suffice to preserve all 36 pairwise contrasts.
+
+### 2 · Phase memory for action generation
+
+[Readers after blocks 3, 6, 9 and 12](phase/model.py) let each action token retrieve motion from the demonstrations. Separate residual heads refine the arm and gripper commands.
+
+![The two closed-gripper phases receive different attention weights as the robot changes objects](docs/figures/phase-memory.webp)
+
+In five reserved demonstrations, slot 2 leads slot 4 by 4.7 points during the first grasp. Slot 4 leads by 5.6 points during the last grasp. This **10.3-point shift** distinguishes carrying the soup from carrying the sauce even when the gripper is closed in both cases.
+
+<details>
+<summary><strong>Reader placement and task-level effects</strong></summary>
+
+Adjacent readers redistribute 5.26% of the attention mass on average, compared with 2.35% between adjacent denoising steps at a fixed reader.
+
+![Attention over readers and denoising steps](docs/figures/phase-attention.webp)
+
+Enabling the readers increases success from 54 to 63 of 66 requests on the mug and pudding task. Eight of the nine additional successes come from paraphrases.
+
+![Per-task phase attention and paired effects of memory](docs/figures/task-effects.webp)
+
+</details>
+
+### 3 · Conditional spectral action readout
+
+When a shared scene supports the selected goal and the instruction embeddings match exactly, [CSAR](grip_vla/readout.py) combines five denoising estimates by temporal frequency. At predicted gripper transitions, a common arm correction preserves differences between consecutive commands before clipping. Over **279 replay windows**, CSAR reduces arm mean squared error by **14.85%** relative to the final estimate.
+
+## Quick start
+
+Recompute all seven tables on CPU using only Python and NumPy. The archived [paired outcomes and replay estimates](analysis/data/) are included.
+
+```bash
+git clone https://github.com/eugritine/GRIP-VLA.git
+cd GRIP-VLA
+python -m pip install numpy
+python analysis/recompute.py > results.json
+python -m unittest discover -s analysis
+python -m scripts.evaluate --split heldout --plan
+```
+
+The [spectral](weights/spectral.json) and [gripper-conditioned](weights/gripper.json) coefficients are included. The full action checkpoint is kept locally. With PyTorch installed, verify the two heads alone or supply the local checkpoint to verify the complete set.
+
+```bash
+python -m scripts.verify_checkpoint
+python -m scripts.verify_checkpoint checkpoints/grip-vla.pt
+```
+
+**[Run inference with a local checkpoint](docs/experiments.md#local-checkpoint)** &nbsp; · &nbsp; **[Train from demonstrations](docs/experiments.md#training)** &nbsp; · &nbsp; **[Compare components](docs/experiments.md#component-controls)**
 
 ## Videos
 
-The three LIBERO-10 rollouts in Figure 5 show how GRIP-VLA completes a second action while keeping the first goal satisfied. Each video shows the external camera on the left and the wrist camera on the right.
+![Three development episodes with the first and second goals marked under the frames](docs/figures/executions.webp)
+
+The figure shows three development episodes. The videos below show additional executions with synchronized external and wrist cameras.
 
 | Task | First goal reached | Both goals reached | Download |
 |:--|:--|--:|--:|
@@ -35,89 +125,12 @@ The three LIBERO-10 rollouts in Figure 5 show how GRIP-VLA completes a second ac
 | [Stove operation](docs/videos/stove-operation.mp4) | Stove switched on at step 82 | Step 239 | [MP4 · 12.00 s](https://github.com/eugritine/GRIP-VLA/raw/refs/heads/main/docs/videos/stove-operation.mp4) |
 | [Basket packing](docs/videos/basket-packing.mp4) | Soup can in the basket at step 135 | Step 261 | [MP4 · 13.10 s](https://github.com/eugritine/GRIP-VLA/raw/refs/heads/main/docs/videos/basket-packing.mp4) |
 
-## Results
-
-### What happens when the instruction changes?
-
-For each of 180 held-out LIBERO-10 starts, the robot receives the original command and a paraphrase in separate episodes. **Both wordings** counts a start only when both episodes succeed.
-
-| Policy | Paraphrase | Original | Both wordings |
-|:--|--:|--:|--:|
-| [FLOWER](https://huggingface.co/mbreuss/flower_libero_10) | 87.78% | 93.33% | 83.33% |
-| [Continued MoDE](https://github.com/intuitive-robots/MoDE_Diffusion_Policy) | 87.78% | 92.78% | 82.22% |
-| **GRIP-VLA** | **94.44%** | **96.11%** | **93.89%** |
-| Gain over continued MoDE | **+6.67 pp** | **+3.33 pp** | **+11.67 pp** |
-
-GRIP-VLA completes **170 of 180** paraphrased requests and succeeds under both wordings at **169 starts**. Compared with continued MoDE, that is 21 more starts where the robot completes the task either way it is phrased.
-
 <details>
-<summary><strong>Paired intervals and results across three training runs</strong></summary>
+<summary><strong>LIBERO-10 tasks and initial scenes</strong></summary>
 
-The table above uses the matched checkpoint pair from the main experiment. We resample tasks together with their paired outcomes in 10,000 bootstrap draws. Differences are in percentage points.
-
-| Outcome | Matched gain and 95% interval | Three-run GRIP-VLA | Three-run continued MoDE |
-|:--|--:|--:|--:|
-| Paraphrase | +6.67 [1.67, 12.78] | 93.15% | 87.96% |
-| Original | +3.33 [0.00, 6.67] | 95.37% | 93.33% |
-| Both wordings | +11.67 [6.67, 16.67] | 90.37% | 83.52% |
-
-Across the three runs, GRIP-VLA completes 503 of 540 paraphrased requests. The paired gain is 5.19 points [0.93, 10.74].
+![Ten tasks and their shared phase representation](docs/figures/overview.webp)
 
 </details>
-
-### Where does the gain come from?
-
-In the development split, GRIP-VLA completes **577 of 603 requests**. Of its 57 additional successes over continued MoDE, 51 come from paraphrases. The biggest component effect occurs when the same basket scene supports two different object pairs. Projecting the visual correction raises success from **48/66 to 64/66** on those paraphrases.
-
-<details>
-<summary><strong>Component effects and paired 95% intervals</strong></summary>
-
-![Eight component comparisons for the backbone, reference conditioning and action readout](docs/figures/ablation.webp)
-
-The visual and language effects average over the other factor on 308 single-goal requests. The readout comparison uses 60 basket requests for which the supplied and reference embeddings match.
-
-</details>
-
-## Architecture
-
-![GRIP-VLA architecture showing two-view reference selection, four phase readers and conditional spectral action readout](docs/figures/architecture.webp)
-
-| Component | How it works |
-|:--|:--|
-| [Reference selection](grip_vla/retrieval.py) | The external and wrist cameras vote independently. The policy combines their shared candidates with token and sentence matches. |
-| [Visual conditioning](grip_vla/projection.py) | When several goals share a scene, the policy preserves visual changes along the directions that separate successive demonstration phases. |
-| [Phase memory](phase/model.py) | Four readers after blocks 3, 6, 9 and 12 retrieve motion and appearance features. Separate heads refine the arm and gripper commands. |
-| [Spectral readout](grip_vla/readout.py) | For a matching command in a multi-goal scene, the policy combines five denoising estimates by temporal frequency and adjusts arm motion around gripper transitions. |
-
-### Two grasps, two memory slots
-
-![Camera views, phase assignments and attention weights during the two basket grasps](docs/figures/phase-memory.webp)
-
-Across five demonstrations, slot 2 receives the most attention during the first grasp (**25.8%**). The second grasp shifts the peak to slot 4 (**27.2%**). The robot closes the gripper in both cases, while the retrieved phase identifies which object it is carrying.
-
-## Quick start
-
-Check the held-out evaluation plan with Python 3.10–3.12 and the standard library.
-
-```bash
-git clone https://github.com/eugritine/GRIP-VLA.git
-cd GRIP-VLA
-python -m scripts.evaluate --split heldout --plan
-```
-
-The plan contains **396 episodes** per checkpoint. There are 180 original commands, 180 paraphrases and 36 episodes that change the requested goal at shared basket starts.
-
-For training and simulation, install a CUDA build of PyTorch and its matching torchvision package in a fresh environment. Then run the following commands from the repository root.
-
-```bash
-python -m pip install -r requirements.txt
-python -m scripts.prepare
-source env.sh
-python -m unittest discover -s tests
-python -m unittest discover -s analysis
-```
-
-**[Train and evaluate a policy →](docs/experiments.md)** &nbsp; · &nbsp; [Run paired comparisons](scripts/score.py) &nbsp; · &nbsp; [Recompute the tables](analysis/README.md)
 
 ## Dependencies
 

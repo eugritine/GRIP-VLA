@@ -1,18 +1,25 @@
-"""Compute GRIP-VLA Tables 1–6 from evaluation CSVs on CPU."""
+"""Compute GRIP-VLA Tables 1–7 from paired outcomes and recorded actions on CPU."""
 
 import argparse
 import csv
 import json
 import math
-import random
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
 import numpy as np
 
+if __package__:
+    from .fusion import arm_errors
+else:
+    from fusion import arm_errors
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+WEIGHTS = ROOT.parent / "weights"
 DRAWS = 10_000
-BOOTSTRAP_SEED = 242
+BOOTSTRAP_SEED = 242  # Cluster resampling only.
 COMPARATORS = ("flower", "moira", "dp", "mtil", "r2", "clare")
 READOUTS = ("last", "dct", "mean")
 REPLAY = ("uniform", "support_only", "vision_only", "full", "last_two", "last_only")
@@ -52,11 +59,20 @@ def rate(wins, n):
 
 
 def task_interval(task_differences):
-    """Resample whole tasks. Use the two order statistics from the protocol."""
-    rng = random.Random(BOOTSTRAP_SEED)
+    """Resample whole tasks with all starts and both wordings together."""
+    rng = np.random.default_rng(BOOTSTRAP_SEED)
     n = len(task_differences)
-    replicates = sorted(sum(rng.choices(task_differences, k=n)) for _ in range(DRAWS))
-    return [100 * replicates[i] / n for i in (249, 9749)]
+    draw = rng.integers(0, n, (DRAWS, n))
+    means = np.asarray(task_differences)[draw].mean(1)
+    return np.quantile(100 * means, [0.025, 0.975]).tolist()
+
+
+def paired_counts(rows, treatment, control):
+    return {
+        "retained": sum(r[control] * r[treatment] for r in rows),
+        "recovered": sum(r[treatment] > r[control] for r in rows),
+        "lost": sum(r[treatment] < r[control] for r in rows),
+    }
 
 
 def paired_effect(records, weights):
@@ -94,24 +110,43 @@ def confirmation(folder, seed):
     """Table 1 pairs both wordings at each start, then compares by task."""
     policies = ("flower", "base", "goal_segment")
     panel = defaultdict(dict)
+    swaps = defaultdict(dict)
+    swap_targets = {}
     anchors = {}
-    columns = "training_seed policy task physical kind first_views noise_seed success"
+    columns = "policy task physical kind first_views noise_seed success"
+    if seed is not None:
+        columns += " training_seed"
     for r in read_csv(folder, "confirmation", columns):
-        policy = r["policy"]
-        if policy not in policies or r["kind"] not in ("pro", "clean"):
+        policy, kind = r["policy"], r["kind"]
+        if policy not in policies:
             continue
-        if r["training_seed"] != ("" if policy == "flower" else str(seed)):
+        if seed is not None and r["training_seed"] != ("" if policy == "flower" else str(seed)):
             continue
         task, key = int(r["task"]), r["physical"]
-        anchor = (task, r["first_views"], r["noise_seed"])
+        anchor = (r["first_views"], r["noise_seed"])
         if not key or anchors.setdefault(key, anchor) != anchor:
             raise ValueError("Confirmation inputs differ within a physical start")
-        insert(panel[task, key], (policy, r["kind"]), bit(r["success"]))
+        if kind in ("clean", "pro"):
+            insert(panel[task, key], (policy, kind), bit(r["success"]))
+        elif kind in ("swap_clean", "swap_pro"):
+            if swap_targets.setdefault(key, task) != task:
+                raise ValueError("Inconsistent second-goal target")
+            insert(swaps[key], (policy, kind), bit(r["success"]))
+        else:
+            raise ValueError(f"Unknown held-out request type {kind}")
 
     tasks = sorted({task for task, _ in panel})
     sizes = [sum(t == task for t, _ in panel) for task in tasks]
     if not panel or len(set(sizes)) != 1 or any(len(row) != 6 for row in panel.values()):
         raise ValueError("Confirmation needs balanced tasks and all policy/wording pairs")
+
+    primary = {key: row for (_, key), row in panel.items()}
+    if len(primary) != len(panel) or not swaps.keys() <= primary.keys():
+        raise ValueError("Each physical start needs one primary task")
+    if any((task, key) in panel for key, task in swap_targets.items()):
+        raise ValueError("A goal switch must change the target task")
+    if any(len(r) != 6 for r in swaps.values()):
+        raise ValueError("Incomplete second-goal policy/wording pairs")
 
     table = {policy: {} for policy in policies}
     effects = {}
@@ -128,7 +163,27 @@ def confirmation(folder, seed):
             totals[p] = per_task
             table[p][label] = rate(sum(per_task.values()), len(panel))
         net = [(totals["goal_segment"][t] - totals["base"][t]) / sizes[0] for t in tasks]
-        effects[label] = {"delta_pp": 100 * mean(net), "ci95_pp": task_interval(net)}
+        paired = [
+            {p: int(all(row[p, k] for k in kinds)) for p in policies} for row in panel.values()
+        ]
+        effects[label] = {
+            "delta_pp": 100 * mean(net),
+            "ci95_pp": task_interval(net),
+            **paired_counts(paired, "goal_segment", "base"),
+        }
+    for p in policies:
+        table[p]["disagreement"] = rate(
+            sum(row[p, "pro"] != row[p, "clean"] for row in panel.values()), len(panel)
+        )
+        if swaps:
+            all_four = sum(
+                primary[key][p, "pro"]
+                * primary[key][p, "clean"]
+                * row[p, "swap_pro"]
+                * row[p, "swap_clean"]
+                for key, row in swaps.items()
+            )
+            table[p]["all_four"] = rate(all_four, len(swaps))
     table["gain_over_continuation"] = effects
     return table
 
@@ -167,6 +222,12 @@ def comparison(folder, seed):
             if (group := [r[method] for r in tested if r["kind"] == kind])
         }
         table[method]["all"] = rate(sum(r[method] for r in tested), len(tested))
+        if method != "goal_segment":
+            table[method]["paired_vs_grip"] = {
+                kind: paired_counts(subset, "goal_segment", method)
+                for kind in ("all", "plus")
+                if (subset := [r for r in tested if kind == "all" or r["kind"] == kind])
+            }
         if method == "clare":
             table[method]["matched_grip"] = rate(
                 sum(r["goal_segment"] for r in tested), len(tested)
@@ -178,7 +239,12 @@ def comparison(folder, seed):
         ("word_phase", "word_base"),
         ("goal_segment", "base"),
     ):
-        effects[f"{treatment}-{control}"] = paired_effect(rows, {treatment: 1, control: -1})
+        effects[f"{treatment}-{control}"] = {
+            **paired_effect(rows, {treatment: 1, control: -1}),
+            **paired_counts(rows, treatment, control),
+            "treatment": sum(r[treatment] for r in rows),
+            "control": sum(r[control] for r in rows),
+        }
     return table, effects
 
 
@@ -222,9 +288,26 @@ def interventions(folder, seed):
         projection["all" if task is None else str(task)] = {
             "off": sum(r["no_projection"] for r in subset),
             "on": sum(r["full"] for r in subset),
+            **paired_counts(subset, "full", "no_projection"),
             **paired_effect(subset, {"full": 1, "no_projection": -1}),
         }
-    effects = {"memory": paired_effect(list(groups.values()), {"full": 1, "no_memory": -1})}
+    rows = list(groups.values())
+    effects = {
+        "memory": {
+            **paired_effect(rows, {"full": 1, "no_memory": -1}),
+            **paired_counts(rows, "full", "no_memory"),
+            "full": sum(r["full"] for r in rows),
+            "no_memory": sum(r["no_memory"] for r in rows),
+        },
+        "memory_by_task": {
+            task: paired_counts([r for r in rows if r["task"] == task], "full", "no_memory")
+            for task in sorted({row["task"] for row in rows}, key=int)
+        },
+        "vision_vs_language": {
+            **paired_effect(path_rows, {"raw_value": 1, "raw_camera": -1}),
+            **paired_counts(path_rows, "raw_value", "raw_camera"),
+        },
+    }
     for name, coeff in {
         "vision": (-0.5, -0.5, 0.5, 0.5),
         "language": (-0.5, 0.5, -0.5, 0.5),
@@ -249,6 +332,8 @@ def readout(folder, seed):
     clean, switches = paired["clean"], paired["switch"]
     if not switches or not switches.keys() <= clean.keys():
         raise ValueError("Switched goals require matched original commands")
+    if any(r["source"] != clean[key]["source"] for key, r in switches.items()):
+        raise ValueError("A pair of commands must share a source task")
 
     table = {}
     for k in READOUTS:
@@ -260,12 +345,15 @@ def readout(folder, seed):
                 sum(clean[key][k] * r[k] for key, r in switches.items()), len(switches)
             ),
         }
-    table["gain_over_last"] = paired_effect(rows, {"mean": 1, "last": -1})
+    table["gain_over_last"] = {
+        **paired_effect(rows, {"mean": 1, "last": -1}),
+        **paired_counts(rows, "mean", "last"),
+    }
     return table
 
 
 def replay(folder, seed):
-    """Table 6 averages demonstrations equally and pools reversal windows."""
+    """Table 7 averages demonstrations equally and pools reversal windows."""
     groups = defaultdict(dict)
     windows = {}
     fields = "wording condition task demo windows mse n_exact n_reversal n_reversal_exact"
@@ -307,25 +395,35 @@ def replay(folder, seed):
     return result
 
 
-def recompute(folder, seed):
+def recompute(folder=DATA, seed=None, weights=WEIGHTS):
     folder = Path(folder)
     comparisons, backbone = comparison(folder, seed)
     paths, projection, conditioning = interventions(folder, seed)
-    return {
-        "training_seed": seed,
+    result = {
         "table1": confirmation(folder, seed),
         "table2": comparisons,
         "table3": paths,
         "table4": projection,
         "table5": readout(folder, seed),
-        "table6": replay(folder, seed),
+        "table6": arm_errors(folder / "readout.npz", weights)
+        if (folder / "readout.npz").exists()
+        else None,
+        "table7": replay(folder, seed),
         "paired_effects": {**backbone, **conditioning},
     }
+    if seed is not None:
+        result["training_seed"] = seed
+    return result
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("folder", type=Path, help="Directory containing six evaluation CSVs")
-    parser.add_argument("--seed", type=int, default=243, help="Training seed for local checkpoints")
+    parser.add_argument(
+        "folder", type=Path, nargs="?", default=DATA, help="Evaluation data directory"
+    )
+    parser.add_argument(
+        "--weights", type=Path, default=WEIGHTS, help="Readout coefficient directory"
+    )
+    parser.add_argument("--seed", type=int, help="Filter a custom multi-run CSV collection")
     args = parser.parse_args()
-    print(json.dumps(recompute(args.folder, args.seed), indent=2, allow_nan=False))
+    print(json.dumps(recompute(args.folder, args.seed, args.weights), indent=2, allow_nan=False))

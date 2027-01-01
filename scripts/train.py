@@ -67,7 +67,7 @@ def score(model, data, dev, batch_size=BATCH):
     return result
 
 
-def train(tag, seed=243, steps=STEPS, batch_size=BATCH, output_root=Path("runs")):
+def train(tag, seed=0, steps=STEPS, batch_size=BATCH, output_root=Path("runs")):
     from scripts.policy import Policy
 
     if tag not in ("base", "phase") or steps <= 0 or batch_size <= 0:
@@ -142,7 +142,7 @@ def train(tag, seed=243, steps=STEPS, batch_size=BATCH, output_root=Path("runs")
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("tag", choices=("base", "phase"))
-    parser.add_argument("seed", type=int, nargs="?", default=243)
+    parser.add_argument("seed", type=int, nargs="?", default=0)
     parser.add_argument("--steps", type=int, default=STEPS)
     parser.add_argument("--batch-size", type=int, default=BATCH)
     parser.add_argument("--output-root", type=Path, default=Path("runs"))
